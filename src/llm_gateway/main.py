@@ -1,6 +1,7 @@
 from itertools import count
+from typing import Annotated
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Path, status
 
 from llm_gateway.schemas import Project, ProjectCreate, ProjectPublic
 
@@ -21,7 +22,21 @@ def list_projects() -> list[Project]:
     return list(_project_store.values())
 
 
-@app.post("/projects", response_model=ProjectPublic)
+@app.get("/projects/{project_id}", response_model=ProjectPublic)
+def get_project(project_id: Annotated[int, Path(gt=0)]) -> Project:
+    project = _project_store.get(project_id)
+
+    if project is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Project not found"
+        )
+
+    return project
+
+
+@app.post(
+    "/projects", status_code=status.HTTP_201_CREATED, response_model=ProjectPublic
+)
 def create_project(project: ProjectCreate) -> Project:
     new_id = next(_project_ids)
     new_project = Project(id=new_id, name=project.name, budget_usd=project.budget_usd)
