@@ -1,5 +1,6 @@
 from itertools import count
 
+from llm_gateway.errors import ProjectNotFoundError
 from llm_gateway.schemas import Project, ProjectCreate
 
 
@@ -20,5 +21,8 @@ class InMemoryProjectStore:
     def get_all(self) -> list[Project]:
         return list(self._projects.values())
 
-    def get(self, project_id: int) -> Project | None:
-        return self._projects.get(project_id)
+    def get(self, project_id: int) -> Project:
+        try:
+            return self._projects[project_id]
+        except KeyError:
+            raise ProjectNotFoundError(project_id) from None
