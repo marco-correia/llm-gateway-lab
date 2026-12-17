@@ -1,23 +1,23 @@
-from itertools import count
+from typing import Annotated
 
-from fastapi import FastAPI
-from pydantic import BaseModel
+from fastapi import FastAPI, Path, Request, status
+from fastapi.responses import JSONResponse
 
-
-class ProjectCreate(BaseModel):
-    name: str
-
-
-class Project(BaseModel):
-    id: int
-    name: str
-
-
-_project_store: dict[int, Project] = {}
-_project_ids = count(1)
-
+from llm_gateway.dependencies import StoreDep
+from llm_gateway.errors import ProjectNotFoundError
+from llm_gateway.schemas import Project, ProjectCreate, ProjectPublic
 
 app = FastAPI()
+
+
+@app.exception_handler(ProjectNotFoundError)
+async def project_not_found_handler(
+    _request: Request, exc: ProjectNotFoundError
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_404_NOT_FOUND,
+        content={"detail": str(exc), "code": "project_not_found"},
+    )
 
 
 @app.get("/health")
@@ -25,15 +25,18 @@ def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/projects")
-def list_projects() -> list[Project]:
-    return list(_project_store.values())
+@app.post(
+    "/projects", status_code=status.HTTP_201_CREATED, response_model=ProjectPublic
+)
+def create_project(new_project: ProjectCreate, store: StoreDep) -> Project:
+    return store.create(new_project)
 
 
-@app.post("/projects")
-def create_project(project: ProjectCreate) -> Project:
-    new_id = next(_project_ids)
-    new_project = Project(id=new_id, name=project.name)
-    _project_store[new_id] = new_project
+@app.get("/projects", response_model=list[ProjectPublic])
+def get_projects(store: StoreDep) -> list[Project]:
+    return store.get_all()
 
-    return new_project
+
+@app.get("/projects/{project_id}", response_model=ProjectPublic)
+def get_project(project_id: Annotated[int, Path(gt=0)], store: StoreDep) -> Project:
+    return store.get(project_id)
