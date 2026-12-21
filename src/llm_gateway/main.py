@@ -29,7 +29,7 @@ def health_check() -> dict[str, str]:
     "/projects", status_code=status.HTTP_201_CREATED, response_model=ProjectPublic
 )
 def create_project(new_project: ProjectCreate, store: StoreDep) -> Project:
-    return store.create(new_project)
+    return store.create(name=new_project.name, budget_usd=new_project.budget_usd)
 
 
 @app.get("/projects", response_model=list[ProjectPublic])

@@ -1,7 +1,8 @@
+from decimal import Decimal
 from itertools import count
 
 from llm_gateway.errors import ProjectNotFoundError
-from llm_gateway.schemas import Project, ProjectCreate
+from llm_gateway.schemas import Project
 
 
 class InMemoryProjectStore:
@@ -9,11 +10,9 @@ class InMemoryProjectStore:
         self._projects: dict[int, Project] = {}
         self._ids = count(start=1)
 
-    def create(self, new_project: ProjectCreate) -> Project:
+    def create(self, *, name: str, budget_usd: Decimal) -> Project:
         project_id = next(self._ids)
-        project = Project(
-            id=project_id, name=new_project.name, budget_usd=new_project.budget_usd
-        )
+        project = Project(id=project_id, name=name, budget_usd=budget_usd)
         self._projects[project_id] = project
 
         return project
