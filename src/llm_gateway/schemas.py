@@ -1,9 +1,14 @@
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PlainSerializer
 
 from llm_gateway.providers import FinishReason
+
+UsdAmount = Annotated[
+    Decimal, PlainSerializer(lambda v: f"{v:f}", return_type=str, when_used="json")
+]
 
 
 # Stored
@@ -43,8 +48,8 @@ class ProjectPublic(BaseModel):
 
     id: int
     name: str
-    budget_usd: Decimal
-    spent_usd: Decimal
+    budget_usd: UsdAmount
+    spent_usd: UsdAmount
 
 
 class CompletionCreate(BaseModel):
@@ -63,7 +68,7 @@ class CompletionPublic(BaseModel):
     model: str
     input_tokens: int
     output_tokens: int
-    cost_usd: Decimal
+    cost_usd: UsdAmount
     finish_reason: FinishReason
 
 
@@ -75,7 +80,7 @@ class CallPublic(BaseModel):
     model: str
     input_tokens: int
     output_tokens: int
-    cost_usd: Decimal
+    cost_usd: UsdAmount
     latency_ms: int
     finish_reason: FinishReason
     created_at: datetime

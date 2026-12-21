@@ -2,11 +2,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 
-
-class UnknownModelError(Exception):
-    def __init__(self, model: str) -> None:
-        super().__init__(f"Unknown model: {model!r}")
-        self.model = model
+from llm_gateway.errors import UnknownModelError
 
 
 @dataclass(frozen=True)
