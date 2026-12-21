@@ -1,10 +1,9 @@
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Literal
 
 from pydantic import BaseModel, Field
 
-FinishReason = Literal["stop", "length"]
+from llm_gateway.providers import FinishReason
 
 
 # Stored
