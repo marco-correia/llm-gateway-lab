@@ -8,6 +8,8 @@ from llm_gateway.dependencies import CallStoreDep, ProjectStoreDep, ProviderDep
 from llm_gateway.errors import ProjectNotFoundError, UnknownModelError
 from llm_gateway.pricing import calculate_cost, get_price
 from llm_gateway.schemas import (
+    Call,
+    CallPublic,
     CompletionCreate,
     CompletionPublic,
     Project,
@@ -112,3 +114,12 @@ def create_completion(
         cost_usd=call.cost_usd,
         finish_reason=call.finish_reason,
     )
+
+
+@app.get("/projects/{project_id}/calls", response_model=list[CallPublic])
+def list_calls(
+    project_id: ProjectId, project_store: ProjectStoreDep, call_store: CallStoreDep
+) -> list[Call]:
+    project_store.get(project_id)  # raises ProjectNotFoundError
+
+    return call_store.list_by_project(project_id)

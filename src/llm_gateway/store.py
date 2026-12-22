@@ -58,3 +58,6 @@ class InMemoryCallStore:
         self._calls[call_id] = call
 
         return call
+
+    def list_by_project(self, project_id: int) -> list[Call]:
+        return [c for c in self._calls.values() if c.project_id == project_id]
