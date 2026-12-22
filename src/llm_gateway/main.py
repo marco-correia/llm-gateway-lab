@@ -60,7 +60,7 @@ def create_project(
 
 @app.get("/projects", response_model=list[ProjectPublic])
 def list_projects(project_store: ProjectStoreDep) -> list[Project]:
-    return project_store.list()
+    return project_store.list_all()
 
 
 @app.get("/projects/{project_id}", response_model=ProjectPublic)
