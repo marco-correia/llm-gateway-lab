@@ -3,12 +3,15 @@ name = "llm-gateway"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-authors = [
-    { name = "Marco Correia", email = "193080530+marco-correia@users.noreply.github.com" }
-]
 requires-python = ">=3.15"
+authors = [{ name = "Marco Correia", email = "193080530+marco-correia@users.noreply.github.com" }]
 dependencies = [
-    "fastapi[standard]>=0.168.1",
+  "fastapi[standard]>=0.168.1",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2.0",
 ]
 
 [build-system]
@@ -17,3 +20,8 @@ build-backend = "uv_build"
 
 [tool.fastapi]
 entrypoint = "llm_gateway.main:app"
+
+[tool.pytest]
+addopts = ["--import-mode=importlib"]
+strict = true
+testpaths = ["tests"]
