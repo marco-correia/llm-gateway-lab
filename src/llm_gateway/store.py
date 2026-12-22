@@ -18,7 +18,7 @@ class InMemoryProjectStore:
 
         return project
 
-    def get_all(self) -> list[Project]:
+    def list(self) -> list[Project]:
         return list(self._projects.values())
 
     def get(self, project_id: int) -> Project:

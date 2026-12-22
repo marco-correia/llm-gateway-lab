@@ -15,6 +15,8 @@ from llm_gateway.schemas import (
     ProjectPublic,
 )
 
+ProjectId = Annotated[int, Path(gt=0)]
+
 app = FastAPI()
 
 
@@ -55,20 +57,18 @@ def create_project(
 
 
 @app.get("/projects", response_model=list[ProjectPublic])
-def get_projects(project_store: ProjectStoreDep) -> list[Project]:
-    return project_store.get_all()
+def list_projects(project_store: ProjectStoreDep) -> list[Project]:
+    return project_store.list()
 
 
 @app.get("/projects/{project_id}", response_model=ProjectPublic)
-def get_project(
-    project_id: Annotated[int, Path(gt=0)], project_store: ProjectStoreDep
-) -> Project:
+def get_project(project_id: ProjectId, project_store: ProjectStoreDep) -> Project:
     return project_store.get(project_id)
 
 
 @app.post("/projects/{project_id}/complete")
 def create_completion(
-    project_id: Annotated[int, Path(gt=0)],
+    project_id: ProjectId,
     new_completion: CompletionCreate,
     project_store: ProjectStoreDep,
     call_store: CallStoreDep,
