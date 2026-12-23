@@ -43,7 +43,7 @@ FAKE_WORDS: tuple[str, ...] = ("lorem", "ipsum", "dolor", "sit", "amet")
 
 
 class FakeProvider:
-    """Deterministic provider for development"""
+    """Deterministic provider for development."""
 
     def complete(
         self, *, model: str, prompt: str, max_output_tokens: int
