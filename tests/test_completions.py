@@ -1,27 +1,77 @@
 from decimal import Decimal
+from time import sleep
 from unittest.mock import ANY
 
+import pytest
 from fastapi.testclient import TestClient
 
+from llm_gateway.dependencies import get_provider
+from llm_gateway.main import app
+from llm_gateway.providers import Provider, ProviderResponse, Usage
 from llm_gateway.schemas import Project
 from llm_gateway.store import InMemoryCallStore, InMemoryProjectStore
 
 VALID_COMPLETION = {"model": "fake-small", "prompt": "one two three"}
 
 
+class StubProvider:
+    def complete(
+        self, *, model: str, prompt: str, max_output_tokens: int
+    ) -> ProviderResponse:
+        return ProviderResponse(
+            text="Hello!",
+            model=model,
+            usage=Usage(input_tokens=100, output_tokens=50),
+            finish_reason="stop",
+        )
+
+
+class SlowProvider:
+    def complete(
+        self, *, model: str, prompt: str, max_output_tokens: int
+    ) -> ProviderResponse:
+        sleep(0.05)
+
+        return StubProvider().complete(
+            model=model, prompt=prompt, max_output_tokens=max_output_tokens
+        )
+
+
+class TruncatingProvider:
+    def complete(
+        self, *, model: str, prompt: str, max_output_tokens: int
+    ) -> ProviderResponse:
+        return ProviderResponse(
+            text="Hello",
+            model=model,
+            usage=Usage(input_tokens=100, output_tokens=max_output_tokens),
+            finish_reason="length",
+        )
+
+
+class FailingProvider:
+    def complete(
+        self, *, model: str, prompt: str, max_output_tokens: int
+    ) -> ProviderResponse:
+        raise ConnectionError("Provider unavailable")
+
+
 def test_create_completion_returns_completion(
     client: TestClient, project: Project, call_store: InMemoryCallStore
 ) -> None:
+    provider: Provider = StubProvider()
+    app.dependency_overrides[get_provider] = lambda: provider
+
     response = client.post(f"/projects/{project.id}/complete", json=VALID_COMPLETION)
 
     assert response.status_code == 200
     assert response.json() == {
         "call_id": 1,
-        "text": "lorem ipsum dolor sit amet lorem",
+        "text": "Hello!",
         "model": "fake-small",
-        "input_tokens": 3,
-        "output_tokens": 6,
-        "cost_usd": "0.00000825",
+        "input_tokens": 100,
+        "output_tokens": 50,
+        "cost_usd": "0.0000875",
         "finish_reason": "stop",
     }
 
@@ -31,16 +81,34 @@ def test_create_completion_returns_completion(
         "id": 1,
         "project_id": project.id,
         "model": "fake-small",
-        "input_tokens": 3,
-        "output_tokens": 6,
-        "cost_usd": Decimal("0.00000825"),
+        "input_tokens": 100,
+        "output_tokens": 50,
+        "cost_usd": Decimal("0.0000875"),
         "finish_reason": "stop",
     }
+
+
+def test_create_completion_records_latency(
+    client: TestClient, project: Project, call_store: InMemoryCallStore
+) -> None:
+    provider: Provider = SlowProvider()
+    app.dependency_overrides[get_provider] = lambda: provider
+
+    response = client.post(f"/projects/{project.id}/complete", json=VALID_COMPLETION)
+
+    assert response.status_code == 200
+
+    calls = call_store.list_by_project(project.id)
+    assert len(calls) == 1
+    assert calls[0].latency_ms >= 50
 
 
 def test_create_completion_stops_at_max_output_tokens(
     client: TestClient, project: Project, call_store: InMemoryCallStore
 ) -> None:
+    provider: Provider = TruncatingProvider()
+    app.dependency_overrides[get_provider] = lambda: provider
+
     response = client.post(
         f"/projects/{project.id}/complete",
         json=VALID_COMPLETION | {"max_output_tokens": 2},
@@ -85,6 +153,18 @@ def test_create_completion_rejects_unknown_project(
     }
 
     assert call_store.list_by_project(999) == []
+
+
+def test_create_completion_propagates_provider_error(
+    client: TestClient, project: Project, call_store: InMemoryCallStore
+) -> None:
+    provider: Provider = FailingProvider()
+    app.dependency_overrides[get_provider] = lambda: provider
+
+    with pytest.raises(ConnectionError):
+        client.post(f"/projects/{project.id}/complete", json=VALID_COMPLETION)
+
+    assert call_store.list_by_project(project.id) == []
 
 
 def test_list_calls_returns_project_calls(
