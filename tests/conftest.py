@@ -1,16 +1,23 @@
 from collections.abc import Iterator
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
 
 from llm_gateway.dependencies import get_call_store, get_project_store
 from llm_gateway.main import app
+from llm_gateway.schemas import Project
 from llm_gateway.store import InMemoryCallStore, InMemoryProjectStore
 
 
 @pytest.fixture
 def project_store() -> InMemoryProjectStore:
     return InMemoryProjectStore()
+
+
+@pytest.fixture
+def project(project_store: InMemoryProjectStore) -> Project:
+    return project_store.create(name="Demo", budget_usd=Decimal("10.50"))
 
 
 @pytest.fixture
